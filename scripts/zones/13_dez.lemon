@@ -1,3 +1,6 @@
+global u16 DEZBossAct.FloorRenderStart
+global bool DEZBossAct.RenderCustomFloor
+
 // Render centered backgrounds with greater width and height than the base AIR backgrounds.
 //# address-hook(0x059398) end(0x05939c)
 function void UpdateLevelScrolling.DEZ1()
@@ -188,11 +191,8 @@ function void fn05a57c()
 //# address-hook(0x07fd9e) end(0x07fe00)
 function void fn07fd9e()
 {
-	if (getScreenHeightExtend() >= 0x10)
-	{
-		objA0.box_size.x = 0xff
-		objA0.box_size.y = 0xff
-	}
+	objA0.box_size.x = 0xff
+	objA0.box_size.y = 0xff
 
 	objA0.base_state = 0x02
 	objA0.render_flags |= render_flag.WORLD
@@ -275,6 +275,14 @@ function void fn05a7ec()
 	// u16[0xffffeeda] = Position of floor block to fall next (if != 0)
 	// u16[0xffffeee8] = Left screen border
 
+	// This object is invisible. Its unused variables for rendering can be
+	// used to render floor tiles that otherwise would not display properly.
+	objA0.box_size.y = 0x10
+	objA0.box_size.x = 0x0c
+	objA0.sprite_priority = 0x80
+	objA0.mapping_offset = 0x05a9ac
+	DrawObject()	// for call from Standalone.onWriteToSpriteTable to access DEZBossAct.DrawFloorBlock
+
 	if (u16[0xffffeeda] != 0)
 	{
 		D1.u16 = u16[0xffffeeda]
@@ -323,6 +331,59 @@ function void fn05a7ec()
 	D3 = 0x10
 	D4.u16 = objA0.position.x.u16
 	PlatformCheckClimbOn()
+}
+
+// Called from Standalone.onWriteToSpriteTable to use additional floor rendering
+function void DEZBossAct.DrawFloorBlock(s16 px, s16 py, u16 renderQueue)
+{
+	px -= (camera.foreground.x.u16 & 0x7f)
+	if (DEZBossAct.FloorRenderStart > px + camera.foreground.x.u16)
+		return
+	py -= camera.screenshake.prev_offset << 1
+
+	objA0.animation.sprite = ((camera.foreground.x.u16 + px) & 0x60) >> 5
+
+	if (objA0.animation.sprite == 0)
+	{
+		Renderer.drawVdpSprite(px, py, 0x05, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0001), renderQueue)
+		Renderer.drawVdpSprite(px, py + 0x10, 0x05, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0011), renderQueue)
+		Renderer.drawVdpSprite(px + 0x10, py, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0001), renderQueue)
+		Renderer.drawVdpSprite(px + 0x10, py + 8, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0006), renderQueue)
+		Renderer.drawVdpSprite(px + 0x10, py + 0x10, 0x01, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0015), renderQueue)
+		Renderer.drawVdpSprite(px + 0x18, py, 0x01, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0007), renderQueue)
+		Renderer.drawVdpSprite(px + 0x18, py + 0x10, 0x01, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0017), renderQueue)
+	}
+	else if (objA0.animation.sprite < 3)
+	{
+		Renderer.drawVdpSprite(px, py, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0001), renderQueue)
+		Renderer.drawVdpSprite(px, py + 8, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0006), renderQueue)
+		Renderer.drawVdpSprite(px, py + 0x10, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0015), renderQueue)
+		Renderer.drawVdpSprite(px, py + 0x18, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.FLIP_X | sprite_attribute.PALETTE.LINE2 | 0x0018), renderQueue)
+		Renderer.drawVdpSprite(px + 8, py, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0001), renderQueue)
+		Renderer.drawVdpSprite(px + 8, py + 8, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0008), renderQueue)
+		Renderer.drawVdpSprite(px + 8, py + 0x10, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0017), renderQueue)
+		Renderer.drawVdpSprite(px + 8, py + 0x18, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.FLIP_X | sprite_attribute.PALETTE.LINE2 | 0x0016), renderQueue)
+		Renderer.drawVdpSprite(px + 0x10, py, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0001), renderQueue)
+		Renderer.drawVdpSprite(px + 0x10, py + 8, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0006), renderQueue)
+		Renderer.drawVdpSprite(px + 0x10, py + 0x10, 0x01, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0015), renderQueue)
+		Renderer.drawVdpSprite(px + 0x18, py, 0x01, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0007), renderQueue)
+		Renderer.drawVdpSprite(px + 0x18, py + 0x10, 0x01, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0017), renderQueue)
+	}
+	else
+	{
+		Renderer.drawVdpSprite(px, py, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0001), renderQueue)
+		Renderer.drawVdpSprite(px, py + 8, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0006), renderQueue)
+		Renderer.drawVdpSprite(px, py + 0x10, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0015), renderQueue)
+		Renderer.drawVdpSprite(px, py + 0x18, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.FLIP_X | sprite_attribute.PALETTE.LINE2 | 0x0018), renderQueue)
+		Renderer.drawVdpSprite(px + 8, py, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0001), renderQueue)
+		Renderer.drawVdpSprite(px + 8, py + 8, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0008), renderQueue)
+		Renderer.drawVdpSprite(px + 8, py + 0x10, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0017), renderQueue)
+		Renderer.drawVdpSprite(px + 8, py + 0x18, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.FLIP_X | sprite_attribute.PALETTE.LINE2 | 0x0016), renderQueue)
+		Renderer.drawVdpSprite(px + 0x10, py, 0x01, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0001), renderQueue)
+		Renderer.drawVdpSprite(px + 0x10, py + 0x10, 0x05, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0011), renderQueue)
+		Renderer.drawVdpSprite(px + 0x18, py, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0007), renderQueue)
+		Renderer.drawVdpSprite(px + 0x18, py + 0x08, 0x00, (sprite_attribute.PRIORITY | sprite_attribute.PALETTE.LINE2 | 0x0004), renderQueue)
+	}
 }
 
 // Spawn DEZ boss floor collapsing 16x16 pieces at the correct height for the chosen screen height
@@ -393,6 +454,7 @@ function void InitLevelTiles.DEZBossAct()
 			if (allocDynamicObjectAfterA1())
 			{
 				objA1.update_address = 0x07fd68
+            	DEZBossAct.RenderCustomFloor = true
 				D0.u16 = 0x03c0
 				D1.u16 = 0xf8
 				objA1.position.x.u16 = D0.u16
@@ -469,9 +531,7 @@ function void fn080cca()
 function void fn07fd68()
 {
 	base.fn07fd68()
-
-	if (getScreenHeightExtend() >= 0x10)
-		DrawObject()
+	DrawObject()
 }
 
 // As the cockpit door object is deleted, draw it for the one frame before the door becomes part of the robot graphics.
@@ -488,8 +548,7 @@ function void fn080dbe()
 	{
 		u8[0xfffffab8] |= 0x02
 		u8[0xffffeec6] = 0xff
-		if (getScreenHeightExtend() >= 0x10)
-			Renderer.drawCustomSprite("dez2boss_cockpitdoor", objA0.position.x.u16 - 0x10, objA0.position.y.u16 - 0x1a - camera.screenshake.offset, 0x00, SPRITE_FLAG_WORLDSPACE, 0x2001)
+		Renderer.drawCustomSprite("dez2boss_cockpitdoor", objA0.position.x.u16 - 0x10, objA0.position.y.u16 - 0x1a - camera.screenshake.offset, 0x00, SPRITE_FLAG_WORLDSPACE, 0x2001)
 		UnloadObject()
 	}
 }
@@ -499,9 +558,7 @@ function void fn080dbe()
 function void fn0806da()
 {
 	base.fn0806da()
-
-	if (getScreenHeightExtend() >= 0x10)
-		objA0.position.y.u16 += getScreenHeightExtend()
+	objA0.position.y.u16 += getScreenHeightExtend()
 }
 
 // Move objects that are dependent on the the boss's position to
@@ -559,9 +616,7 @@ function void fn080980()
 function void fn08067a()
 {
 	base.fn08067a()
-
-	if (getScreenHeightExtend() >= 0x10)
-		DrawObject()
+	DrawObject()
 }
 
 // Draw the giant robot as it is defeated and falls offscreen
@@ -569,9 +624,7 @@ function void fn08067a()
 function void fn080102()
 {
 	base.fn080102()
-
-	if (getScreenHeightExtend() >= 0x10)
-		DrawObject()
+	DrawObject()
 }
 
 // Adjust the height at which Eggman flying spawns based on the screen height

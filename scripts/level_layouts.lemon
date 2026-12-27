@@ -7,9 +7,9 @@ function void fn01c2b0()
 
 	D0 = u32[A2+8] & 0x00ffffff		// Ignoring upper byte, which is the palette entry ID for level
 	D7 = D0
-    if (global.zone_act == 0x1700 && getScreenHeightExtend() >= 0x10)	    // get new blocks from ROM injection location for DEZ final boss with raised screen height
+    if (global.zone_act == 0x1700)	   											// get new blocks from ROM injection location for DEZ final boss
     {
-        Kosinski.decompress(0x2d266e, 0xffff9000)							// decompress them to their proper RAM
+        Kosinski.decompress(0x2d266e, 0xffff9000)								// decompress them to their proper RAM
     }
 	else
 	{
