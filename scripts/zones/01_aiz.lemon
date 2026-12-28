@@ -1289,12 +1289,17 @@ function void fn050390()
 function void fn050586()
 {
 	objA0.position.x.u16 = objA0.countdown_value - u16[0xffffee98] + camera.foreground.x.u16
-//	if (getScreenHeightExtend() > 0 && !Game.getSetting(SETTING_AIZ_BLIMPSEQUENCE))
 	if (!Game.getSetting(SETTING_AIZ_BLIMPSEQUENCE))
 	{
 		objA0.position.x.u16 -= 20
 	}
 	objA0.position.y.u16 = D0.u16 + camera.screenshake.offset - camera.screenshake.prev_offset
+
+	if (aiz_bomber_yoffset > 0)
+	{
+		objA0.position.x.u16 += (0x3cdb - aiz_bomber_xoffset)
+		objA0.position.y.u16 -= (aiz_bomber_yoffset - 0x0a70)
+	}
 }
 
 // Set the height for Eggman flying behind trees before the boss based on screen height
@@ -1354,20 +1359,6 @@ function void fn050458()
 		Object.animationUpdate(0x23c1aa)
 		fn05057a()
 		DrawObject()
-	}
-}
-
-// Move propellers properly as blimp moves off the screen
-//# address-hook(0x050586) end(0x0505a2)
-function void fn050586()
-{
-	base.fn050586()
-
-//	if (aiz_bomber_yoffset > 0 && getScreenHeightExtend() > 0)
-	if (aiz_bomber_yoffset > 0)
-	{
-		objA0.position.x.u16 += (0x3cdb - aiz_bomber_xoffset)
-		objA0.position.y.u16 -= (aiz_bomber_yoffset - 0x0a70)
 	}
 }
 
